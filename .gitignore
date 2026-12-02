@@ -1,0 +1,16 @@
+# Personal data and generated CVs
+/profile.md
+/cvs/
+/out/
+*.pdf
+*.docx
+*.doc
+
+# Personal CV already in this folder
+/cv general.html
+
+# OS / editor
+.DS_Store
+Thumbs.db
+*.swp
+node_modules/

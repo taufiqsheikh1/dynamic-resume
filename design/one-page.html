@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Your Name | CV</title>
+    <!-- Design baseline derived from cv3.html. Replace the placeholder content. -->
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --ink: #1a1a1a;
+            --charcoal: #4a4a4a;
+            --slate: #7a7a7a;
+            --silver: #a0a0a0;
+            --line: #eaeaea;
+            --bg-main: #ffffff;
+            --bg-side: #fafafa;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #e2e8f0;
+            display: flex;
+            justify-content: center;
+            padding: 20px 0;
+            color: var(--charcoal);
+        }
+
+        /* ── A4 page: exactly one page in print ── */
+        .a4-page {
+            width: 210mm;
+            height: 297mm;
+            background: var(--bg-main);
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+            display: flex;
+            /* Screen: let overflow show outside the page so it is obvious.
+               Print: clip to one page. */
+            overflow: visible;
+        }
+
+        h1, h2, h3, .serif-text {
+            font-family: 'Cormorant Garamond', serif;
+            color: var(--ink);
+            font-weight: 500;
+        }
+
+        p {
+            font-size: 8.5pt;
+            line-height: 1.6;
+            font-weight: 300;
+        }
+
+        .section-label {
+            font-family: 'Inter', sans-serif;
+            font-size: 7pt;
+            text-transform: uppercase;
+            letter-spacing: 0.15em;
+            color: var(--silver);
+            margin-bottom: 3mm;
+            font-weight: 500;
+        }
+
+        /* ── Sidebar ── */
+        .sidebar {
+            width: 68mm;
+            background-color: var(--bg-side);
+            border-right: 1px solid var(--line);
+            padding: 12mm 6mm;
+            display: flex;
+            flex-direction: column;
+            gap: 7mm;
+        }
+
+        .avatar-wrap {
+            margin-bottom: 2mm;
+        }
+
+        .avatar {
+            width: 40mm;
+            height: 40mm;
+            object-fit: cover;
+            border-radius: 50%;
+            background: #e0e0e0;
+            filter: grayscale(20%);
+            display: block;
+        }
+
+        .side-block {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .side-text {
+            font-size: 8.5pt;
+            line-height: 1.5;
+            color: var(--charcoal);
+            font-weight: 300;
+        }
+
+        .side-text strong {
+            font-weight: 500;
+            color: var(--ink);
+            display: inline-block;
+            width: 12mm;
+        }
+
+        .skills-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1.5mm;
+        }
+
+        .skill-tag {
+            font-size: 7.5pt;
+            color: var(--charcoal);
+            border: 1px solid #dcdcdc;
+            padding: 1.5mm 2.5mm;
+            border-radius: 20px;
+            font-weight: 400;
+        }
+
+        .edu-item {
+            margin-bottom: 3mm;
+        }
+
+        .edu-item:last-child {
+            margin-bottom: 0;
+        }
+
+        .edu-degree {
+            font-size: 8.5pt;
+            font-weight: 500;
+            color: var(--ink);
+            margin-bottom: 0.5mm;
+        }
+
+        .edu-school {
+            font-size: 8pt;
+            color: var(--slate);
+        }
+
+        .edu-date {
+            font-size: 7.5pt;
+            color: var(--silver);
+            margin-top: 0.5mm;
+        }
+
+        .interests-list {
+            list-style: none;
+            padding: 0;
+        }
+
+        .interests-list li {
+            font-size: 8.5pt;
+            font-weight: 300;
+            color: var(--charcoal);
+            margin-bottom: 1.5mm;
+            display: flex;
+            align-items: center;
+        }
+
+        .interests-list li::before {
+            content: "—";
+            color: var(--silver);
+            margin-right: 2mm;
+            font-size: 8pt;
+        }
+
+        /* ── Main content ── */
+        .main {
+            flex: 1;
+            padding: 14mm 12mm;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .header {
+            margin-bottom: 8mm;
+        }
+
+        .header h1 {
+            font-size: 34pt;
+            line-height: 1;
+            letter-spacing: -0.02em;
+            margin-bottom: 2mm;
+        }
+
+        .header h2 {
+            font-family: 'Inter', sans-serif;
+            font-size: 9pt;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: var(--slate);
+            font-weight: 400;
+            margin-bottom: 4mm;
+        }
+
+        .summary {
+            font-size: 9.5pt;
+            line-height: 1.6;
+            color: var(--charcoal);
+            max-width: 95%;
+        }
+
+        .exp-section {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 5mm;
+            margin-bottom: 6mm;
+        }
+
+        .exp-item {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .exp-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            margin-bottom: 1mm;
+        }
+
+        .exp-title {
+            font-size: 13pt;
+            font-weight: 600;
+            color: var(--ink);
+        }
+
+        .exp-date {
+            font-size: 8pt;
+            color: var(--silver);
+            font-weight: 400;
+            letter-spacing: 0.05em;
+        }
+
+        .exp-company {
+            font-size: 8.5pt;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: var(--slate);
+            margin-bottom: 2mm;
+            font-weight: 500;
+        }
+
+        .exp-desc {
+            font-size: 9pt;
+            color: var(--charcoal);
+        }
+
+        /* ── Expertise grid ── */
+        .expertise-wrapper {
+            margin-top: auto;
+        }
+
+        .expertise-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 4mm;
+            border-top: 1px solid var(--line);
+            padding-top: 4mm;
+        }
+
+        .expertise-card {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .expertise-card strong {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 12pt;
+            color: var(--ink);
+            margin-bottom: 1.5mm;
+            font-weight: 600;
+        }
+
+        .expertise-card p {
+            font-size: 8.5pt;
+        }
+
+        /* ── Print setup ── */
+        @page {
+            size: A4;
+            margin: 0;
+        }
+
+        @media screen {
+            /* Dashed red outline marks the A4 boundary. If content spills
+               outside the white page, trim it or use multi-page.html. */
+            .a4-page {
+                outline: 1px dashed #ef4444;
+                outline-offset: 4px;
+            }
+        }
+
+        @media print {
+            body {
+                background: none;
+                padding: 0;
+            }
+            .a4-page {
+                box-shadow: none;
+                overflow: hidden;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="a4-page">
+        <aside class="sidebar">
+            <div class="avatar-wrap">
+                <!-- Drop a photo at assets/photo.png; the placeholder is the fallback. -->
+                <img class="avatar" src="assets/photo.png" alt=""
+                     onerror="this.onerror=null;this.src='assets/photo-placeholder.svg'">
+            </div>
+
+            <div class="side-block">
+                <div class="section-label">Contact</div>
+                <div class="side-text"><strong>Phone</strong> +00 0000 000000</div>
+                <div class="side-text"><strong>Email</strong> you@example.com</div>
+                <div class="side-text"><strong>Locale</strong> City, Country</div>
+            </div>
+
+            <div class="side-block">
+                <div class="section-label">Tech Skills</div>
+                <div class="skills-list">
+                    <span class="skill-tag">Skill One</span>
+                    <span class="skill-tag">Skill Two</span>
+                    <span class="skill-tag">Skill Three</span>
+                    <span class="skill-tag">Skill Four</span>
+                    <span class="skill-tag">Skill Five</span>
+                    <span class="skill-tag">Skill Six</span>
+                </div>
+            </div>
+
+            <div class="side-block">
+                <div class="section-label">Core Focus</div>
+                <div class="skills-list">
+                    <span class="skill-tag">Focus One</span>
+                    <span class="skill-tag">Focus Two</span>
+                    <span class="skill-tag">Focus Three</span>
+                    <span class="skill-tag">Focus Four</span>
+                </div>
+            </div>
+
+            <div class="side-block">
+                <div class="section-label">Education</div>
+                <div class="edu-item">
+                    <div class="edu-degree">Degree Name</div>
+                    <div class="edu-school">University Name</div>
+                    <div class="edu-date">20XX — 20XX</div>
+                </div>
+                <div class="edu-item">
+                    <div class="edu-degree">Higher Secondary</div>
+                    <div class="edu-school">College Name</div>
+                </div>
+            </div>
+
+            <div class="side-block">
+                <div class="section-label">Interests</div>
+                <ul class="interests-list">
+                    <li>Interest One</li>
+                    <li>Interest Two</li>
+                    <li>Interest Three</li>
+                    <li>Interest Four</li>
+                </ul>
+            </div>
+        </aside>
+
+        <main class="main">
+            <header class="header">
+                <h1>Your Name</h1>
+                <h2>Your Professional Title</h2>
+                <p class="summary">
+                    A concise two-to-three line summary. Lead with the value you bring,
+                    the domain you know, and the kind of work you want next.
+                </p>
+            </header>
+
+            <div class="section-label" style="margin-bottom: 5mm;">Professional Experience</div>
+            <div class="exp-section">
+                <div class="exp-item">
+                    <div class="exp-head">
+                        <span class="exp-title serif-text">Role Title</span>
+                        <span class="exp-date">20XX — Present</span>
+                    </div>
+                    <div class="exp-company">Company Name</div>
+                    <p class="exp-desc">One or two lines describing scope, ownership, and a measurable outcome.</p>
+                </div>
+
+                <div class="exp-item">
+                    <div class="exp-head">
+                        <span class="exp-title serif-text">Role Title</span>
+                        <span class="exp-date">20XX — 20XX</span>
+                    </div>
+                    <div class="exp-company">Company Name (Part-time)</div>
+                    <p class="exp-desc">One or two lines describing the work and the result.</p>
+                </div>
+
+                <div class="exp-item">
+                    <div class="exp-head">
+                        <span class="exp-title serif-text">Role Title</span>
+                        <span class="exp-date">20XX — 20XX</span>
+                    </div>
+                    <div class="exp-company">Company Name</div>
+                    <p class="exp-desc">One or two lines describing the work and the result.</p>
+                </div>
+            </div>
+
+            <div class="expertise-wrapper">
+                <div class="section-label">Technical Initiatives &amp; Expertise</div>
+                <div class="expertise-grid">
+                    <div class="expertise-card">
+                        <strong class="serif-text">Expertise Area</strong>
+                        <p>One line on what you build and why it matters.</p>
+                    </div>
+                    <div class="expertise-card">
+                        <strong class="serif-text">Expertise Area</strong>
+                        <p>One line on what you build and why it matters.</p>
+                    </div>
+                    <div class="expertise-card">
+                        <strong class="serif-text">Expertise Area</strong>
+                        <p>One line on what you build and why it matters.</p>
+                    </div>
+                    <div class="expertise-card">
+                        <strong class="serif-text">Expertise Area</strong>
+                        <p>One line on what you build and why it matters.</p>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</body>
+</html>
