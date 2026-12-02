@@ -1,6 +1,6 @@
 # CV Builder for opencode
 
-An opencode skill that builds and tailors A4 CVs/resumes. The agent writes a standalone HTML CV, you review it in the browser, and one tool turns it into a PDF. No JSON, no templating engine, no build step.
+An opencode **project-level** skill that builds and tailors A4 CVs/resumes. The agent writes a standalone HTML CV, you review it in the browser, and one tool turns it into a PDF. No JSON, no templating engine, no build step.
 
 ## Requirements
 
@@ -15,13 +15,15 @@ On Termux:
 pkg install chromium poppler unzip
 ```
 
-## Install
+## Use
 
-```bash
-ln -s "$PWD/skills/cv-builder" ~/.config/opencode/skills/cv-builder
+Open this repository in opencode. The skill is auto-discovered from:
+
+```
+.opencode/skills/cv-builder/SKILL.md
 ```
 
-Restart opencode. The `cv-builder` skill appears in the skill list. Then ask:
+No global install is needed; the skill is scoped to this project. Then ask:
 
 > Make me a CV for this job: <url or pasted text>
 
@@ -33,17 +35,24 @@ Restart opencode. The `cv-builder` skill appears in the skill list. Then ask:
 4. You review the HTML in a browser.
 5. On approval, `tools/to-pdf.sh` renders `cvs/<slug>/cv.pdf`.
 
+All commands run from the repository root.
+
 ## File layout
 
 ```
-profile.md
-cvs/<slug>/job.md
-cvs/<slug>/cv.html
-cvs/<slug>/cv.pdf
-cvs/<slug>/assets/...
+.opencode/skills/cv-builder/SKILL.md
+design/one-page.html
+design/multi-page.html
+design/assets/photo-placeholder.svg
+tools/open.sh
+tools/to-pdf.sh
+tools/extract.sh
+profile.md                 # generated, gitignored
+cvs/<slug>/job.md          # generated, gitignored
+cvs/<slug>/cv.html         # generated, gitignored
+cvs/<slug>/cv.pdf          # generated, gitignored
+cvs/<slug>/assets/...      # generated, gitignored
 ```
-
-`profile.md`, `cvs/`, personal photos, and generated PDFs are gitignored.
 
 ## Design templates
 
@@ -53,6 +62,8 @@ cvs/<slug>/assets/...
 The one-page template is derived from the original `cv3.html` design.
 
 ## Tools
+
+Run these from the repository root.
 
 ```bash
 # Open a CV in the browser

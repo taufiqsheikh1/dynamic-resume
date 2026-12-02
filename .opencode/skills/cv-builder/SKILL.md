@@ -7,6 +7,8 @@ description: Build, tailor, and export A4 CVs/resumes. Use when the user asks to
 
 Build one A4 CV per company/role, tailored to the job post. The conversation is the live source of truth; `profile.md` is the durable snapshot. Reuse the approved design unless the user asks for a new one.
 
+> Run all commands from the repository root (the directory containing `AGENTS.md`). If the shell is elsewhere, run `cd "$(git rev-parse --show-toplevel)"` first.
+
 ## Hard rules
 
 - Never invent employers, dates, degrees, certifications, metrics, or skills. If the job asks for something the user lacks, record it as a gap in `job.md`; do not put it on the CV.
