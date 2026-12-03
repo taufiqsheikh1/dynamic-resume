@@ -12,7 +12,7 @@ An opencode **project-level** skill that builds and tailors A4 CVs/resumes. The 
 On Termux:
 
 ```bash
-pkg install chromium poppler unzip
+pkg install chromium poppler unzip python curl
 ```
 
 ## Use
@@ -32,7 +32,7 @@ No global install is needed; the skill is scoped to this project. Then ask:
 1. The agent reads `profile.md` or interviews you.
 2. It saves the job post to `cvs/<slug>/job.md`.
 3. It copies the approved design to `cvs/<slug>/cv.html` and edits the HTML directly.
-4. You review the HTML in a browser.
+4. You review the HTML in a browser — `tools/open.sh` serves the CV over `http://127.0.0.1` and opens it for you.
 5. On approval, `tools/to-pdf.sh` renders `cvs/<slug>/cv.pdf`.
 
 All commands run from the repository root.
@@ -66,7 +66,7 @@ The one-page template is derived from the original `cv3.html` design.
 Run these from the repository root.
 
 ```bash
-# Open a CV in the browser
+# Open a CV in the browser (serves it over http://127.0.0.1 and prints the URL)
 bash tools/open.sh cvs/acme/cv.html
 
 # Render to PDF (verifies page size and count when pdfinfo is available)
@@ -75,6 +75,10 @@ bash tools/to-pdf.sh cvs/acme/cv.html cvs/acme/cv.pdf
 # Extract text from an old CV
 bash tools/extract.sh old-cv.pdf
 ```
+
+## Why `open.sh` uses a local server
+
+On Android, `termux-open` on a `file://` URI exits `0` but opens nothing: the Termux app cannot hand a local file URI to a modern browser. `tools/open.sh` therefore serves the CV's folder over `http://127.0.0.1` and opens that URL with `termux-open-url`, which works. A server is started per directory and reused while it is alive; the script prints the URL it opened. On desktop it falls back to `xdg-open`/`open`.
 
 ## Privacy
 
