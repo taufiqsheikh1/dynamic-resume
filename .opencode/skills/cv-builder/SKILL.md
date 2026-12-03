@@ -17,6 +17,10 @@ Build one A4 CV per company/role, tailored to the job post. The conversation is 
 - Default to one page. Use the multi-page template only when the content genuinely needs it.
 - Reuse the approved design. Do not redesign per company unless the user asks.
 - Keep the CV truthful and specific. Prefer 2-3 real metrics over many adjectives.
+- **Copy, then edit.** Copy the general design to `cvs/<slug>/cv.html` and make targeted edits. Do not rewrite the whole HTML file unless the design itself must change.
+- **Open it yourself.** After editing, run `bash tools/open.sh cvs/<slug>/cv.html`. Do not tell the user to open a path or link manually.
+- **No PDF before approval.** Do not run `tools/to-pdf.sh` until the user explicitly says the HTML looks good, approves it, or asks for the PDF.
+- **Wait.** After opening the HTML, stop and wait for feedback. Do not generate a PDF, do not ask the user to open anything, and do not move to the next company until the user responds.
 
 ## Session start
 
@@ -89,7 +93,7 @@ Link:
 1. Get the job post: a URL (fetch it) or pasted text. If the URL is inaccessible, ask for the text.
 2. Choose a slug: `company` or `company-role` (e.g., `commure-sdr`).
 3. Save the post and notes to `cvs/<slug>/job.md`. Include the source URL, date, key requirements, keywords, and gaps.
-4. Copy the design:
+4. Copy the general design and its assets:
 
 ```bash
 mkdir -p cvs/<slug>
@@ -97,10 +101,12 @@ cp -r design/assets cvs/<slug>/assets
 cp design/one-page.html cvs/<slug>/cv.html
 ```
 
-Use `design/multi-page.html` instead when the content is long.
+Use `design/multi-page.html` only when the content is long. The copied `cv.html` is the working copy; `design/one-page.html` remains the general design.
 
 5. If the user has a photo, copy it to `cvs/<slug>/assets/photo.png` (or `.jpg`; update the `src`).
-6. Edit `cvs/<slug>/cv.html` directly. It is the source of truth for that CV. No JSON, no templating, no build step.
+
+6. Edit the copied `cvs/<slug>/cv.html` with targeted edits. Keep the existing structure, CSS, classes, and spacing. Change only the content blocks that need to change. Do not regenerate the whole file. Add a new section only if the content genuinely requires it, and reuse the existing classes.
+
 7. Tailor:
    - Rewrite the summary for the role.
    - Reorder experience and bullets so the most relevant evidence comes first.
@@ -108,20 +114,24 @@ Use `design/multi-page.html` instead when the content is long.
    - Move the most relevant skills to the top.
    - Keep dates and facts exact.
    - Add a "Selected Projects" section when the role is technical.
-8. Open for review:
+
+8. Open the HTML yourself:
 
 ```bash
 bash tools/open.sh cvs/<slug>/cv.html
 ```
 
-9. Iterate on feedback. Keep the design stable.
-10. On approval, export:
+9. Stop and wait for the user's review. Do not render a PDF yet. Ask for changes or approval in one short message.
+
+10. Apply feedback with targeted edits. Re-open the HTML if needed. Repeat until the user approves.
+
+11. Only after explicit approval — "looks good", "approved", "make the PDF", or equivalent — render:
 
 ```bash
 bash tools/to-pdf.sh cvs/<slug>/cv.html cvs/<slug>/cv.pdf
 ```
 
-11. Verify:
+12. Verify:
 
 ```bash
 pdfinfo cvs/<slug>/cv.pdf | grep -E 'Pages|Page size'
@@ -129,7 +139,7 @@ pdfinfo cvs/<slug>/cv.pdf | grep -E 'Pages|Page size'
 
 Expect A4 (595 x 842 pts). A one-page CV should report `Pages: 1`.
 
-12. Report the HTML and PDF paths.
+13. Report the HTML and PDF paths.
 
 ## Tailoring examples
 
@@ -159,7 +169,9 @@ cvs/<slug>/assets/...
 
 ## Definition of done
 
-- `cvs/<slug>/cv.html` opens and looks correct.
+- `cvs/<slug>/cv.html` was created by copying the general design and editing the copy with targeted edits.
+- The HTML was opened for the user with `tools/open.sh`.
+- The user explicitly approved the HTML before any PDF was generated.
 - `cvs/<slug>/cv.pdf` exists, is A4, and has the expected page count.
 - `job.md` records the source and any gaps.
 - No personal data was committed.
