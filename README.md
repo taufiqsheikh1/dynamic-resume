@@ -37,6 +37,20 @@ No global install is needed; the skill is scoped to this project. Then ask:
 
 All commands run from the repository root.
 
+## How tailoring works
+
+`profile.md` is a context bank, not a CV. It is intentionally over-complete: every project, stack, proof point, and positioning angle lives there, and it stays there even when a particular CV does not use it.
+
+Each CV withdraws from that bank:
+
+1. Pick one positioning angle (automation, agent engineering, product, media, healthcare, voice).
+2. Select 2–4 projects that fit that angle.
+3. Choose the skills that intersect the post.
+4. Write the summary last, from what actually made the page.
+5. Reorder experience so the most relevant evidence is first.
+
+A focused CV beats a complete one. The bank is meant to be larger than any single CV, which is what makes one repository serve many applications.
+
 ## File layout
 
 ```
@@ -47,7 +61,7 @@ design/assets/photo-placeholder.svg
 tools/open.sh
 tools/to-pdf.sh
 tools/extract.sh
-profile.md                 # generated, gitignored
+profile.md                 # context bank, gitignored
 cvs/<slug>/job.md          # generated, gitignored
 cvs/<slug>/cv.html         # generated, gitignored
 cvs/<slug>/cv.pdf          # generated, gitignored
@@ -83,6 +97,8 @@ On Android, `termux-open` on a `file://` URI exits `0` but opens nothing: the Te
 ## Privacy
 
 Keep real personal data out of the public repo. `profile.md`, `cvs/`, photos, and PDFs are ignored by `.gitignore`. Do not force-add them.
+
+`profile.md` is a local context bank that holds far more detail than any CV needs. It is never published, and the CVs generated from it stay local too.
 
 ## License
 
