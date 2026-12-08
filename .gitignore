@@ -1,15 +1,8 @@
-# Personal data and generated CVs
-/profile.md
-/job-search-context.md
-/personal/
-/cvs/
+# Generated output
 /out/
 *.pdf
 *.docx
 *.doc
-
-# Personal CV already in this folder
-/cv general.html
 
 # OS / editor
 .DS_Store
