@@ -5,7 +5,14 @@ description: Build, tailor, and export A4 CVs/resumes. Use when the user asks to
 
 # CV Builder
 
-Build one A4 CV per company/role, tailored to the job post. The conversation is the live source of truth; `profile.md` is the durable snapshot. Reuse the approved design unless the user asks for a new one.
+Build one A4 CV per company/role, tailored to the job post. `profile.md` is the context bank, `cvs/active/` holds the one job in progress, and `cvs/done/<slug>/` holds finished CVs.
+
+**Who does what**
+
+- **Primary agent:** fetch the post, manage the queue, set up `cvs/active/`, spawn `cv-writer`, archive the result immediately, open it for the user, apply feedback, render a PDF when asked.
+- **`cv-writer` subagent:** writes `cvs/active/cv.html` from `profile.md` + `cvs/active/job.md` inside a permission sandbox, using the print + vision loop.
+
+If you are the `cv-writer` subagent: skip the orchestration sections and follow **CV writer** below.
 
 > Run all commands from the repository root (the directory containing `AGENTS.md`). If the shell is elsewhere, run `cd "$(git rev-parse --show-toplevel)"` first.
 
@@ -13,16 +20,15 @@ Build one A4 CV per company/role, tailored to the job post. The conversation is 
 
 - Never fabricate employers, dates, degrees, or job titles. Those are the only things that get checked and end the conversation.
 - A tool the user can genuinely operate belongs in the skills line even if no project demonstrates it. Proof belongs in the projects section, not in the skills line.
-- Gaps go in `cvs/<slug>/job.md` as internal notes for interview prep. Do not advertise a gap on the CV and do not pad a section to cover it.
+- Gaps go in `cvs/active/job.md` as internal notes for interview prep. Do not advertise a gap on the CV and do not pad a section to cover it.
 - Read `profile.md` at the start of every session. It is the context bank. Update it when facts change; ask the user when something contradicts the file.
 - `profile.md`, `cvs/`, personal photos, and generated PDFs are gitignored. Never commit them.
-- Default to one page. Use the multi-page template only when the content genuinely needs it.
-- Reuse the approved design. Do not redesign per company unless the user asks.
-- Be specific and confident. Quantify with real numbers where they exist; when they do not, use scope (systems built, integrations, users served, manual steps removed) instead of adjectives.
-- **Copy, then edit.** Copy the general design to `cvs/<slug>/cv.html` and make targeted edits. Do not rewrite the whole HTML file unless the design itself must change.
-- **Open it yourself.** After editing, run `bash tools/open.sh cvs/<slug>/cv.html`. Do not tell the user to open a path or link manually. The script serves the CV's folder over `http://127.0.0.1` and opens that URL; it prints the URL it opened.
-- **No PDF before approval.** Do not run `tools/to-pdf.sh` until the user explicitly says the HTML looks good, approves it, or asks for the PDF.
-- **Wait.** After opening the HTML, stop and wait for feedback. Do not generate a PDF, do not ask the user to open anything, and do not move to the next company until the user responds.
+- **One job at a time.** Only one job may live in `cvs/active/`. Pending batch items wait in `cvs/queue/`.
+- **New design every time.** The CV HTML is always written from scratch by `cv-writer`; never copy a template or reuse a previous design.
+- **Archive immediately.** The moment `cv-writer` returns, move `cvs/active/` to `cvs/done/<slug>/`. Do not wait for approval or a PDF.
+- **Open it yourself.** After archiving, run `bash tools/open.sh cvs/done/<slug>/cv.html`. Do not tell the user to open a path or link manually.
+- **No delivered PDF before the user asks.** `preview.pdf` is a temporary print check and is deleted. `cv.pdf` is rendered only on request.
+- **Wait.** After opening the HTML, stop and wait for feedback. Do not move to the next queued job until the user responds, unless the user asked for the whole batch to be processed.
 
 ## Session start
 
@@ -107,92 +113,150 @@ Every CV is one angle plus a subset. The bank is always larger than the CV; a pr
 6. Mirror the post's vocabulary where it is true. If they say "orchestration", write orchestration, not automation.
 7. Cut anything that does not support the angle, even if it is impressive. A focused CV beats a complete one.
 
-## Create a CV for a job
+## Workflow
+
+### Single job
 
 1. Get the job post: a URL (fetch it) or pasted text. If the URL is inaccessible, ask for the text.
 2. Choose a slug: `company` or `company-role` (e.g., `commure-sdr`).
-3. Save the post and notes to `cvs/<slug>/job.md`. Include the source URL, date, key requirements, keywords, and gaps.
-4. Copy the general design and its assets:
+3. Make sure `cvs/active/` is empty (archive or clean any leftover first).
+4. Set up the active folder:
 
 ```bash
-mkdir -p cvs/<slug>
-cp -r design/assets cvs/<slug>/assets
-cp design/one-page.html cvs/<slug>/cv.html
+mkdir -p cvs/active/assets
+[ -f cvs/assets/photo.png ] && cp cvs/assets/photo.png cvs/active/assets/photo.png
 ```
 
-Use `design/multi-page.html` only when the content is long. The copied `cv.html` is the working copy; `design/one-page.html` remains the general design.
+5. Write `cvs/active/job.md`: source URL, date, the post text itself (or a faithful extraction), key requirements, keywords, and gaps. This is the subagent's input, not a curated pitch.
+6. Spawn `cv-writer` with a short prompt that only names the files, the slug, and the task:
 
-5. If the user has a photo, copy it to `cvs/<slug>/assets/photo.png` (or `.jpg`; update the `src`).
+```text
+Read profile.md and cvs/active/job.md. Write cvs/active/cv.html from scratch.
+Follow the cv-builder skill. Slug: <slug>.
+```
 
-6. Edit the copied `cvs/<slug>/cv.html` with targeted edits. Keep the existing structure, CSS, classes, and spacing. Change only the content blocks that need to change. Do not regenerate the whole file. Add a new section only if the content genuinely requires it, and reuse the existing classes.
+7. When it returns, archive immediately (below).
 
-7. Tailor:
-   - Apply the chosen positioning angle first; it drives everything below.
-   - Select 2–4 projects from the bank. Lead with the flagship, then the domain match, then range.
-   - Rewrite the summary last, from what actually made it onto the page.
-   - Reorder experience and bullets so the most relevant evidence comes first.
-   - Mirror the job post's vocabulary where it is true.
-   - Move the most relevant Core skills to the top; keep the line to one or two lines.
-   - Keep dates and facts exact.
-   - Add a "Selected Projects" section when the role is technical.
+### Queue
 
-8. Open the HTML yourself:
+Queue items live in `cvs/queue/` and are processed FIFO by name. Two shapes are valid:
+
+```text
+cvs/queue/<NN>-<slug>.md    # a link or pasted post waiting to be made into a CV
+cvs/queue/<slug>/job.md     # an already-saved post waiting to be made into a CV
+```
+
+For a batch of links, create one file per link with the next numbers. Existing no-CV folders are parked as folder items.
+
+1. Take the first item: `find cvs/queue -mindepth 1 -maxdepth 1 | sort | head -n 1`.
+2. Fill `cvs/active/` from it:
+   - file: pass the URL in the subagent prompt (it fetches and writes `job.md`), or write pasted text verbatim to `cvs/active/job.md`.
+   - folder: copy `cvs/queue/<slug>/job.md` to `cvs/active/job.md`.
+3. Spawn `cv-writer` with the assigned slug:
+
+```text
+Read profile.md and cvs/active/job.md. Write cvs/active/cv.html from scratch.
+Follow the cv-builder skill. Slug: <slug>.
+```
+
+For a URL item, prepend: `Fetch <url> and write it to cvs/active/job.md, then`.
+
+4. Archive the result immediately, open it, remove the queue item, then take the next one.
+5. If an item fails, move it to `cvs/queue/failed/`, tell the user which one, and continue. Ask for the text if they still want that CV.
+
+### Archive (immediately)
+
+After `cv-writer` returns:
 
 ```bash
-bash tools/open.sh cvs/<slug>/cv.html
+slug="<company or company-role>"
+mkdir -p cvs/done
+# if cvs/done/$slug exists, use $slug-2, $slug-3, ...
+mv cvs/active "cvs/done/$slug"
+rm -f "cvs/done/$slug/preview.pdf" "cvs/done/$slug"/preview-page*.png
+if ! grep -q 'assets/photo' "cvs/done/$slug/cv.html"; then rm -f "cvs/done/$slug"/assets/photo.*; fi
+rmdir "cvs/done/$slug/assets" 2>/dev/null || true
+mkdir -p cvs/active
+bash tools/open.sh "cvs/done/$slug/cv.html"
 ```
 
-The script starts a local HTTP server for the CV's folder (reusing one already running) and opens `http://127.0.0.1:<port>/cv.html`. This is deliberate: `termux-open` on a `file://` URI exits 0 but opens nothing on Android, so never replace this with a direct `termux-open` call. It prints the URL it opened — use that if the user needs to reopen the page.
+Then report the path, the angle the CV took, and the page count. Do not render a PDF.
 
-9. Stop and wait for the user's review. Do not render a PDF yet. Ask for changes or approval in one short message.
+### Feedback
 
-10. Apply feedback with targeted edits. Re-open the HTML if needed. Repeat until the user approves.
+- Apply feedback with targeted edits to `cvs/done/<slug>/cv.html` (the `edit` tool). Keep the design.
+- Re-open the HTML if the user needs to see it again.
+- For a redesign request, copy the archived `job.md` back to `cvs/active/`, spawn `cv-writer` again, and archive as `cvs/done/<slug>-v2/`.
 
-11. Only after explicit approval — "looks good", "approved", "make the PDF", or equivalent — render:
+### PDF on request
+
+Only after an explicit "make the PDF", "looks good", "approved", or equivalent:
 
 ```bash
-bash tools/to-pdf.sh cvs/<slug>/cv.html cvs/<slug>/cv.pdf
+bash tools/to-pdf.sh cvs/done/<slug>/cv.html cvs/done/<slug>/cv.pdf
+pdfinfo cvs/done/<slug>/cv.pdf | grep -E 'Pages|Page size'
 ```
 
-12. Verify:
+Expect A4 (595 x 842 pts). Report the HTML and PDF paths.
 
-```bash
-pdfinfo cvs/<slug>/cv.pdf | grep -E 'Pages|Page size'
-```
+## CV writer
 
-Expect A4 (595 x 842 pts). A one-page CV should report `Pages: 1`.
+You are the `cv-writer` subagent: write one excellent, print-ready HTML CV and nothing else.
 
-13. Report the HTML and PDF paths.
+### Sandbox
 
-## Tailoring examples
+The agent config enforces the allowed paths. You may:
 
-- **AI automation / workflow ops:** VastPilot, workflow automation, clinical cockpit. Reliability, approval gates, manual steps removed.
-- **AI agent / autonomous systems:** VastPilot, BTB-G, video pipeline agent, agent-bench. Planning, tool selection, self-checking loops.
-- **AI-native product engineer:** Utopian platform, voice agent, clinical cockpit. Shipping products, not demos.
-- **Media / video automation:** lyric-vid, three-generation video pipeline, audio sync work. Remotion, headless rendering, QC loops.
-- **Voice / conversational AI:** Vapi voice agent, cockpit push-to-talk and transcription, TTS pipelines.
-- **Healthcare-adjacent:** Commure live scribing, clinical cockpit. Encounter flow, note structure, clinician review.
-- **Full-stack / web:** Utopian platform, Dhaka RMG. Auth, data modeling, admin surfaces, SEO, client delivery.
-- **Bookkeeping / finance ops:** invoice and receipt extraction, reconciliation, API integrations. Keep high-stakes accuracy experience as proof; never claim accounting software you have not used.
-- **SDR / healthcare ops:** US clinician communication, healthcare workflow fluency, outbound and CRM experience.
-- **Data / RCM:** clinical documentation, claims and billing exposure, data quality, process improvement.
+- read `profile.md`, `cvs/active/job.md`, `cvs/active/cv-plan.md`, `cvs/active/cv.html`, `cvs/active/preview*.png`
+- edit `cvs/active/cv.html`, `cvs/active/job.md`, `cvs/active/cv-plan.md`
+- run only `bash tools/cv-preview.sh`
+- load this skill
+- fetch job URLs when asked
 
-## Design and print
+Everything else is denied by OpenCode, not just by instruction. Do not try to read other CVs, other job posts, templates, or the queue.
 
-- `design/one-page.html`: sidebar layout, exactly A4, `overflow: hidden` in print. On screen, overflow is visible outside the white page; if content spills, trim it or switch templates.
-- `design/multi-page.html`: single-column flow, `@page A4`, `break-inside: avoid` on entries, `break-after: avoid` on headings. Use for long CVs.
-- One-page: `@page { size: A4; margin: 0; }`.
-- Multi-page: `@page { size: A4; margin: 14mm 16mm; }`.
-- Do not use `position: fixed`, `100vh`, or full-height sidebars in multi-page mode.
-- Keep the photo at `assets/photo.png`; the template falls back to `assets/photo-placeholder.svg`.
+### Plan, then design
+
+1. Write your CV decisions to `cvs/active/cv-plan.md`: the angle, the projects and experience you will use, the page strategy, the design idea. Re-read `profile.md` and `job.md` and refine the plan as needed.
+2. Implement `cvs/active/cv.html` from the plan.
+
+You have creative freedom to design. Make a brand-new design every time.
+
+Requirements:
+
+- A4 page layout, built as one `.page` element per printed page: `width: min(210mm, 100%); min-height: 297mm; box-sizing: border-box; padding: <print margins>`. On screen the pages sit centered on a gray backdrop with a subtle shadow. In print: `@page { size: A4; margin: 0 }` and `.page { margin: 0; box-shadow: none; break-after: page }`, with no break after the last page. Distribute the content across the pages. Responsive breakpoints may collapse columns but must keep horizontal padding.
+- One self-contained HTML file with inline `<style>`. Loading resources over the network is allowed.
+- Real text: selectable and searchable, never baked into images.
+- Never clip content to make it fit.
+- A photo may be present at `assets/photo.png`. Include or omit it as you like, but never open the image (it is not readable to you). If you use it, reference it with `object-fit: cover`.
+
+### Print + vision loop
+
+1. Write the complete draft first, then render once: `bash tools/cv-preview.sh`.
+2. Read the printed spill verdict:
+   - `within 120% - compress to one page`: tighten the design until it is one page.
+   - `over 120%`: do not compress. Design the second page, or the remaining pages, deliberately.
+3. Take a screenshot only when you need eyes on something: `bash tools/cv-preview.sh --shot 2` (or `1`), then read `cvs/active/preview-page2.png`. Never read the PDF.
+4. Re-render only after a real layout change, not after every wording tweak.
+5. Keep vision reads to what the decision needs.
+6. `bash tools/cv-preview.sh --clean` when done.
+
+### Page-fit rule
+
+- The cap decides.
+- The script measures the last page's ink span deterministically: total = full pages before it + last-page fill.
+- At most 1.20 pages: compress to one page.
+- Over 1.20 pages: two or more pages. Never reduce an over-cap render to one page.
 
 ## Preview troubleshooting
 
 `tools/open.sh` serves the CV over `http://127.0.0.1` on purpose. On Android, `termux-open` with a `file://` URI exits `0` but opens nothing, and `ps`/`pidof` cannot see other apps' processes, so "no browser running" proves nothing. If a preview does not appear:
 
-- Re-run `bash tools/open.sh cvs/<slug>/cv.html` and use the URL it prints.
+- Re-run `bash tools/open.sh cvs/done/<slug>/cv.html` and use the URL it prints.
 - Confirm the page is being served: `curl -fsS -o /dev/null -w '%{http_code}\n' <printed-url>`.
 - The server is per-directory and reused while alive; if the session ended, re-running the script starts a fresh one.
+
+For the print check, `tools/cv-preview.sh` must be run from the repository root and requires `cvs/active/cv.html` to exist. `--shot N` writes `cvs/active/preview-pageN.png` on demand; `--clean` removes the preview artifacts.
 
 ## File layout
 
@@ -200,17 +264,27 @@ All generated files are gitignored.
 
 ```text
 profile.md
-cvs/<slug>/job.md
-cvs/<slug>/cv.html
-cvs/<slug>/cv.pdf
-cvs/<slug>/assets/...
+cvs/assets/photo.png         # one master photo
+cvs/queue/                   # pending items: <NN>-<slug>.md files or <slug>/job.md folders
+cvs/active/                  # the one job in progress
+cvs/active/job.md
+cvs/active/cv-plan.md
+cvs/active/cv.html
+cvs/active/preview.pdf       # temporary print check (script artifact)
+cvs/active/preview-page*.png # on-demand page screenshots for vision
+cvs/active/assets/...
+cvs/done/<slug>/job.md
+cvs/done/<slug>/cv-plan.md
+cvs/done/<slug>/cv.html
+cvs/done/<slug>/cv.pdf       # only when requested
 ```
 
 ## Definition of done
 
-- `cvs/<slug>/cv.html` was created by copying the general design and editing the copy with targeted edits.
-- The HTML was opened for the user with `tools/open.sh` (served over `http://127.0.0.1`).
-- The user explicitly approved the HTML before any PDF was generated.
-- `cvs/<slug>/cv.pdf` exists, is A4, and has the expected page count.
+- `cv-writer` wrote `cvs/active/cv.html` from scratch, following this skill, after refining `cvs/active/cv-plan.md`.
+- The print + vision loop was run and the page-fit rule was applied.
+- `cvs/active/` was archived to `cvs/done/<slug>/` immediately.
+- The HTML was opened for the user with `tools/open.sh`.
 - `job.md` records the source and any gaps.
+- A PDF exists only if the user asked for it, is A4, and has the expected page count.
 - No personal data was committed.

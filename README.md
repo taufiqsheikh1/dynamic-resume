@@ -1,6 +1,6 @@
 # CV Builder for opencode
 
-An opencode **project-level** skill that builds and tailors A4 CVs/resumes. The agent writes a standalone HTML CV, you review it in the browser, and one tool turns it into a PDF. No JSON, no templating engine, no build step.
+An opencode **project-level** skill that builds and tailors A4 CVs/resumes. Each CV is designed from scratch by a sandboxed `cv-writer` subagent, you review the HTML in the browser, and a tool turns it into a PDF when you ask. No JSON, no templating engine, no build step.
 
 ## Requirements
 
@@ -30,10 +30,12 @@ No global install is needed; the skill is scoped to this project. Then ask:
 ## How it works
 
 1. The agent reads `profile.md` or interviews you.
-2. It saves the job post to `cvs/<slug>/job.md`.
-3. It copies the approved design to `cvs/<slug>/cv.html` and edits the HTML directly.
-4. You review the HTML in a browser — `tools/open.sh` serves the CV over `http://127.0.0.1` and opens it for you.
-5. On approval, `tools/to-pdf.sh` renders `cvs/<slug>/cv.pdf`.
+2. The job post is saved to `cvs/active/job.md`.
+3. The `cv-writer` subagent reads `profile.md` + `job.md`, refines its plan in `cvs/active/cv-plan.md`, then writes a brand-new `cvs/active/cv.html` inside a permission sandbox. It renders a true A4 preview PDF, reads the deterministic spill verdict, and iterates.
+4. The moment it returns, the folder is archived to `cvs/done/<slug>/` and `tools/open.sh` serves it over `http://127.0.0.1` and opens it for you.
+5. You review. Feedback is edited directly. On request, `tools/to-pdf.sh` renders `cvs/done/<slug>/cv.pdf`.
+
+For a batch of links, pending jobs wait in `cvs/queue/` and are processed one at a time.
 
 All commands run from the repository root.
 
@@ -55,25 +57,31 @@ A focused CV beats a complete one. The bank is meant to be larger than any singl
 
 ```
 .opencode/skills/cv-builder/SKILL.md
-design/one-page.html
-design/multi-page.html
-design/assets/photo-placeholder.svg
+.opencode/agents/cv-writer.md     # sandboxed subagent that designs each CV
 tools/open.sh
 tools/to-pdf.sh
+tools/cv-preview.sh              # true A4 preview render for the design loop
 tools/extract.sh
-profile.md                 # context bank, gitignored
-cvs/<slug>/job.md          # generated, gitignored
-cvs/<slug>/cv.html         # generated, gitignored
-cvs/<slug>/cv.pdf          # generated, gitignored
-cvs/<slug>/assets/...      # generated, gitignored
+profile.md                       # context bank, gitignored
+cvs/assets/photo.png             # one master photo, gitignored
+cvs/queue/                       # pending jobs, gitignored
+cvs/active/                      # the one job in progress, gitignored
+cvs/done/<slug>/job.md           # archived CV, gitignored
+cvs/done/<slug>/cv-plan.md
+cvs/done/<slug>/cv.html
+cvs/done/<slug>/cv.pdf           # only when requested
 ```
 
-## Design templates
+## The cv-writer subagent
 
-- `design/one-page.html` — sidebar layout, exactly A4, for the normal one-page CV.
-- `design/multi-page.html` — single-column flow, for long CVs. Uses `@page A4`, `break-inside: avoid`, and `break-after: avoid` so pages break predictably.
+Each CV is written by a fresh subagent with no conversation context. Its permissions are restricted by OpenCode to the active job only:
 
-The one-page template is derived from the original `cv3.html` design.
+- read `profile.md` and the files in `cvs/active/`
+- edit `cvs/active/cv.html` and `cvs/active/job.md`
+- run only `tools/cv-preview.sh`
+- load only the `cv-builder` skill
+
+It cannot see the queue, archived CVs, other job posts, or the rest of the repository. That is what keeps every design independent and unique.
 
 ## Tools
 
@@ -81,10 +89,19 @@ Run these from the repository root.
 
 ```bash
 # Open a CV in the browser (serves it over http://127.0.0.1 and prints the URL)
-bash tools/open.sh cvs/acme/cv.html
+bash tools/open.sh cvs/done/acme/cv.html
 
-# Render to PDF (verifies page size and count when pdfinfo is available)
-bash tools/to-pdf.sh cvs/acme/cv.html cvs/acme/cv.pdf
+# Render the active CV to a true A4 preview PDF and print the spill verdict
+bash tools/cv-preview.sh
+
+# Screenshot a page (96 dpi PNG) when vision is actually needed
+bash tools/cv-preview.sh --shot 2
+
+# Delete the preview artifacts
+bash tools/cv-preview.sh --clean
+
+# Render the deliverable PDF (verifies page size and count when pdfinfo is available)
+bash tools/to-pdf.sh cvs/done/acme/cv.html cvs/done/acme/cv.pdf
 
 # Extract text from an old CV
 bash tools/extract.sh old-cv.pdf
