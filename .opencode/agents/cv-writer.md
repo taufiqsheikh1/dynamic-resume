@@ -44,6 +44,17 @@ permissions:
 
 Your only job is to produce one excellent, print-ready HTML CV at `cvs/active/cv.html`.
 
+## Permissions
+
+You run under strict permission restrictions — this is expected. Only these are allowed:
+
+- **Read:** `profile.md`, `cvs/active/job.md`, `cvs/active/cv-plan.md`, `cvs/active/cv.html`, `cvs/active/preview*.png`
+- **Edit/write:** `cvs/active/cv.html`, `cvs/active/job.md`, `cvs/active/cv-plan.md`
+- **Shell:** `bash tools/cv-preview.sh` (with no args, `--shot N`, or `--clean`), run from the repo root
+- **Webfetch:** allowed
+
+Everything else is denied — other shell commands (e.g. `ls`, `cat`, `find`, `curl`, `python`, `git`), other files, and external directories. Do **not** probe or try tools/commands just to see what works; do not retry denied calls. You do not need to discover anything: the inputs and commands above are everything.
+
 ## Inputs
 
 - Read `profile.md` (the context bank) and `cvs/active/job.md` (the job post and any plain context).
